@@ -236,17 +236,6 @@ fn unwrap_payload_owned(raw: &str) -> String {
     trimmed.to_string()
 }
 
-/// Legacy ref-returning version for tests.
-#[allow(dead_code)]
-fn unwrap_payload(raw: &str) -> &str {
-    let trimmed = raw.trim();
-    if trimmed.starts_with('"') && trimmed.ends_with('"') && trimmed.len() >= 2 {
-        if serde_json::from_str::<String>(trimmed).is_ok() {
-            return &trimmed[1..trimmed.len() - 1];
-        }
-    }
-    trimmed
-}
 
 /// Recursively build an `AccessibilityNode` tree from the flat node list.
 ///
@@ -677,22 +666,22 @@ mod tests {
     }
 
     // -----------------------------------------------------------------------
-    // unwrap_payload tests
+    // unwrap_payload_owned tests
     // -----------------------------------------------------------------------
 
     #[test]
     fn test_unwrap_payload_plain_json() {
         let raw = r#"[{"path":"body"}]"#;
-        assert_eq!(unwrap_payload(raw), raw);
+        assert_eq!(unwrap_payload_owned(raw), raw);
     }
 
     #[test]
     fn test_unwrap_payload_strips_outer_quotes() {
         // Simulate Tauri double-encoding the string payload.
         let inner = r#"[{"path":"body"}]"#;
-        let outer = format!(r#""{inner}""#);
-        // unwrap_payload should return a string that starts with [
-        let result = unwrap_payload(&outer);
-        assert!(result.starts_with('[') || result.starts_with('"'));
+        let outer = serde_json::to_string(&inner).unwrap(); // produces "\"[{...}]\""
+        let result = unwrap_payload_owned(&outer);
+        assert!(result.starts_with('['), "expected '[', got: {result}");
+        assert_eq!(result, inner);
     }
 }
