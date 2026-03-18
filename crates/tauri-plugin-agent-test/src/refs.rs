@@ -41,8 +41,7 @@ impl RefRegistry {
         ref_id
     }
 
-    /// Look up the path for a given ref (used by click/fill tools in US-004).
-    #[allow(dead_code)]
+    /// Look up the path for a given ref (used by click/fill tools).
     pub fn lookup(&self, ref_id: &str) -> Option<&str> {
         self.ref_to_path.get(ref_id).map(|s| s.as_str())
     }
