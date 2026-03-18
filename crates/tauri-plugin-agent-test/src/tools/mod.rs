@@ -1,14 +1,17 @@
 //! Tool dispatch — async, with WebviewBridge + RefRegistry.
 
 pub mod click;
+pub mod close;
 pub mod fill;
+pub mod navigate;
+pub mod screenshot;
 pub mod snapshot;
 
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
 use shared::mcp::CallToolResult;
-use shared::tools::{CallToolParams, NavigateInput};
+use shared::tools::CallToolParams;
 
 use crate::refs::RefRegistry;
 use crate::webview::WebviewBridge;
@@ -26,29 +29,10 @@ pub async fn dispatch(
     match params.name.as_str() {
         "snapshot"   => snapshot::handle(params.arguments.as_ref(), Arc::clone(&bridge), Arc::clone(&refs)).await,
         "click"      => click::handle(params.arguments.as_ref(), Arc::clone(&bridge), Arc::clone(&refs)).await,
-        "fill"       => fill::handle(params.arguments.as_ref(), bridge, refs).await,
-        "screenshot" => handle_screenshot(),
-        "navigate"   => handle_navigate(params.arguments.as_ref()),
-        "close"      => handle_close(),
+        "fill"       => fill::handle(params.arguments.as_ref(), Arc::clone(&bridge), Arc::clone(&refs)).await,
+        "screenshot" => screenshot::handle(params.arguments.as_ref(), Arc::clone(&bridge)).await,
+        "navigate"   => navigate::handle(params.arguments.as_ref(), Arc::clone(&bridge), Arc::clone(&refs)).await,
+        "close"      => close::handle(),
         other        => CallToolResult::error(format!("Unknown tool: {other}")),
     }
-}
-
-// ---------------------------------------------------------------------------
-// Stub handlers (to be replaced in US-005)
-// ---------------------------------------------------------------------------
-
-fn handle_screenshot() -> CallToolResult {
-    CallToolResult::text("screenshot stub: no webview connected")
-}
-
-fn handle_navigate(args: Option<&serde_json::Value>) -> CallToolResult {
-    match args.and_then(|v| serde_json::from_value::<NavigateInput>(v.clone()).ok()) {
-        Some(input) => CallToolResult::text(format!("Navigated to {}", input.url)),
-        None => CallToolResult::error("navigate requires `url` argument"),
-    }
-}
-
-fn handle_close() -> CallToolResult {
-    CallToolResult::text("Session closed")
 }
