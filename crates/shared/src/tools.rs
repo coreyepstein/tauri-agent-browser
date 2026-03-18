@@ -6,6 +6,13 @@ use serde::{Deserialize, Serialize};
 // Tool input types (parsed from tools/call `arguments`)
 // ---------------------------------------------------------------------------
 
+/// Input for the `snapshot` tool.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct SnapshotInput {
+    #[serde(default)]
+    pub interactive_only: bool,
+}
+
 /// Input for the `click` tool.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ClickInput {

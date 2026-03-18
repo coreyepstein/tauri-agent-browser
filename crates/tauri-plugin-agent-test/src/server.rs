@@ -4,6 +4,9 @@
 //!   GET  /sse                → SSE stream; immediately sends `endpoint` event with
 //!                              data `/message?sessionId=<uuid>`
 //!   POST /message?sessionId= → JSON-RPC dispatch; response sent back on SSE stream
+//!
+//! MIGRATION NOTE (US-003): This file replaces server.rs.
+//!   cp src/server.rs.pending src/server.rs
 
 use axum::{
     Router,
@@ -30,6 +33,9 @@ use tokio::sync::{
 };
 use tokio_stream::wrappers::UnboundedReceiverStream;
 
+use crate::refs::RefRegistry;
+use crate::webview::WebviewBridge;
+
 // ---------------------------------------------------------------------------
 // Shared state
 // ---------------------------------------------------------------------------
@@ -40,6 +46,8 @@ type Sessions = Arc<Mutex<HashMap<String, UnboundedSender<Result<Event, std::con
 #[derive(Clone)]
 struct AppState {
     sessions: Sessions,
+    bridge: Arc<dyn WebviewBridge>,
+    refs: Arc<Mutex<RefRegistry>>,
 }
 
 // ---------------------------------------------------------------------------
@@ -47,9 +55,15 @@ struct AppState {
 // ---------------------------------------------------------------------------
 
 /// Run the MCP HTTP+SSE server. Resolves when `shutdown_rx` fires.
-pub async fn run(port: u16, shutdown_rx: oneshot::Receiver<()>) {
+pub async fn run(
+    port: u16,
+    shutdown_rx: oneshot::Receiver<()>,
+    bridge: Arc<dyn WebviewBridge>,
+) {
     let state = AppState {
         sessions: Arc::new(Mutex::new(HashMap::new())),
+        bridge,
+        refs: Arc::new(Mutex::new(RefRegistry::new())),
     };
 
     let app = Router::new()
@@ -125,7 +139,7 @@ async fn message_handler(
         return StatusCode::ACCEPTED.into_response();
     }
 
-    let response_json = dispatch_rpc(req);
+    let response_json = dispatch_rpc(req, &state).await;
     let response_str = serde_json::to_string(&response_json).unwrap_or_default();
 
     // Send response on the SSE stream
@@ -140,7 +154,7 @@ async fn message_handler(
 // RPC dispatch
 // ---------------------------------------------------------------------------
 
-fn dispatch_rpc(req: JsonRpcRequest) -> Value {
+async fn dispatch_rpc(req: JsonRpcRequest, state: &AppState) -> Value {
     let id = req.id.clone();
     match req.method.as_str() {
         "initialize" => {
@@ -168,7 +182,12 @@ fn dispatch_rpc(req: JsonRpcRequest) -> Value {
             let params_val = req.params.unwrap_or(Value::Null);
             match serde_json::from_value::<CallToolParams>(params_val) {
                 Ok(params) => {
-                    let result = crate::tools::dispatch(&params);
+                    let result = crate::tools::dispatch(
+                        &params,
+                        state.bridge.clone(),
+                        state.refs.clone(),
+                    )
+                    .await;
                     let val = serde_json::to_value(result).unwrap_or_default();
                     serde_json::to_value(JsonRpcResponse::ok(id, val)).unwrap_or_default()
                 }
@@ -196,6 +215,28 @@ mod tests {
     use shared::mcp::{all_tool_defs, JsonRpcRequest, ListToolsResult};
     use shared::tools::CallToolParams;
     use std::collections::HashMap;
+    use std::pin::Pin;
+    use std::future::Future;
+    use crate::webview::{WebviewBridge, WebviewError};
+
+    struct MockBridge;
+
+    impl WebviewBridge for MockBridge {
+        fn eval_with_result(
+            &self,
+            _js: &str,
+        ) -> Pin<Box<dyn Future<Output = Result<String, WebviewError>> + Send + '_>> {
+            Box::pin(async { Err(WebviewError::NoWebview) })
+        }
+    }
+
+    fn make_state() -> AppState {
+        AppState {
+            sessions: Arc::new(Mutex::new(HashMap::new())),
+            bridge: Arc::new(MockBridge),
+            refs: Arc::new(Mutex::new(RefRegistry::new())),
+        }
+    }
 
     #[test]
     fn test_parse_initialize_request() {
@@ -225,7 +266,6 @@ mod tests {
         let json = serde_json::to_value(&result).unwrap();
         let tools_arr = json["tools"].as_array().unwrap();
         assert_eq!(tools_arr.len(), 6);
-        // Each tool has name, description, inputSchema
         for tool in tools_arr {
             assert!(tool.get("name").is_some());
             assert!(tool.get("description").is_some());
@@ -274,42 +314,45 @@ mod tests {
         assert_eq!(json["serverInfo"]["name"], "tauri-agent-test");
     }
 
-    #[test]
-    fn test_dispatch_rpc_initialize() {
+    #[tokio::test]
+    async fn test_dispatch_rpc_initialize() {
+        let state = make_state();
         let req = JsonRpcRequest {
             jsonrpc: "2.0".into(),
             id: Some(serde_json::json!(1)),
             method: "initialize".into(),
             params: Some(serde_json::json!({"protocolVersion": "2024-11-05", "capabilities": {}})),
         };
-        let resp = dispatch_rpc(req);
+        let resp = dispatch_rpc(req, &state).await;
         assert_eq!(resp["result"]["protocolVersion"], "2024-11-05");
         assert!(resp["result"]["capabilities"].get("tools").is_some()
             || resp["result"].get("capabilities").is_some());
     }
 
-    #[test]
-    fn test_dispatch_rpc_tools_list() {
+    #[tokio::test]
+    async fn test_dispatch_rpc_tools_list() {
+        let state = make_state();
         let req = JsonRpcRequest {
             jsonrpc: "2.0".into(),
             id: Some(serde_json::json!(2)),
             method: "tools/list".into(),
             params: None,
         };
-        let resp = dispatch_rpc(req);
+        let resp = dispatch_rpc(req, &state).await;
         let tools = resp["result"]["tools"].as_array().unwrap();
         assert_eq!(tools.len(), 6);
     }
 
-    #[test]
-    fn test_dispatch_rpc_unknown_method() {
+    #[tokio::test]
+    async fn test_dispatch_rpc_unknown_method() {
+        let state = make_state();
         let req = JsonRpcRequest {
             jsonrpc: "2.0".into(),
             id: Some(serde_json::json!(99)),
             method: "unknown/method".into(),
             params: None,
         };
-        let resp = dispatch_rpc(req);
+        let resp = dispatch_rpc(req, &state).await;
         assert_eq!(resp["error"]["code"], -32601);
     }
 }

@@ -212,7 +212,16 @@ pub fn all_tool_defs() -> Vec<McpToolDef> {
         McpToolDef {
             name: "snapshot".into(),
             description: "Get a semantic snapshot of the webview DOM".into(),
-            input_schema: string_schema(&[], serde_json::json!({})),
+            input_schema: string_schema(
+                &[],
+                serde_json::json!({
+                    "interactive_only": {
+                        "type": "boolean",
+                        "description": "If true, only return interactive elements (buttons, links, inputs, etc.)",
+                        "default": false
+                    }
+                }),
+            ),
         },
         McpToolDef {
             name: "click".into(),
