@@ -1,0 +1,16 @@
+[package]
+name = "tauri-plugin-agent-test"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Tauri v2 plugin that exposes an MCP server for AI-driven UI testing"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+shared = { path = "../shared" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+tauri = { version = "2", features = [] }
