@@ -38,6 +38,34 @@ impl Drop for ShutdownHandle {
 // Public API
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Test helpers — only compiled when the `test-helpers` feature is enabled.
+// Not part of the stable public API.
+// ---------------------------------------------------------------------------
+
+#[cfg(feature = "test-helpers")]
+pub mod __testing {
+    pub use crate::server::run as run_server;
+    pub use crate::webview::{WebviewBridge, WebviewError};
+    pub use crate::refs::RefRegistry;
+    use std::sync::Arc;
+    use tokio::sync::oneshot;
+
+    /// Start the MCP server on the given port with the provided bridge.
+    ///
+    /// Returns the shutdown sender — drop it (or call `send(())`) to stop the
+    /// server.  Awaits 60 ms after spawning to let the listener bind.
+    pub async fn start_test_server(
+        port: u16,
+        bridge: Arc<dyn WebviewBridge>,
+    ) -> oneshot::Sender<()> {
+        let (tx, rx) = oneshot::channel::<()>();
+        tokio::spawn(crate::server::run(port, rx, bridge));
+        tokio::time::sleep(std::time::Duration::from_millis(60)).await;
+        tx
+    }
+}
+
 /// Initialize the agent-test plugin on the default port (9876).
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     init_with_port(DEFAULT_PORT)

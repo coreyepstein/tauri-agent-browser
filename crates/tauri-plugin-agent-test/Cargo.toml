@@ -19,5 +19,9 @@ tokio-stream = { version = "0.1" }
 uuid = { version = "1", features = ["v4"] }
 log = "0.4"
 
+[features]
+# Exposes internal server + bridge types for integration testing.
+test-helpers = []
+
 [dev-dependencies]
 tokio = { version = "1", features = ["full", "test-util"] }

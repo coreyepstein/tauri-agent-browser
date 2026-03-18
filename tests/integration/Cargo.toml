@@ -1,0 +1,19 @@
+[package]
+name = "integration-tests"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+# Integration test binary — run with `cargo test -p integration-tests`
+[[test]]
+name = "integration"
+path = "main.rs"
+harness = true
+
+[dev-dependencies]
+tauri-plugin-agent-test = { path = "../../crates/tauri-plugin-agent-test", features = ["test-helpers"] }
+shared = { path = "../../crates/shared" }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+reqwest = { version = "0.12", features = ["stream", "json"] }
+futures-util = "0.3"

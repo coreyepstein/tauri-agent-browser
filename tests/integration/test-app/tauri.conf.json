@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Agent Test Demo",
+  "version": "0.1.0",
+  "identifier": "dev.tauri-agent-test.demo",
+  "build": {
+    "frontendDist": "src"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Agent Test Demo",
+        "width": 640,
+        "height": 480,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": false,
+    "targets": "none"
+  }
+}

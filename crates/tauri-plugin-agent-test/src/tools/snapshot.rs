@@ -464,10 +464,8 @@ mod tests {
                     if !n.r#ref.0.is_empty() {
                         *iwr += 1;
                     }
-                } else {
-                    if !n.r#ref.0.is_empty() {
-                        *nwr += 1;
-                    }
+                } else if !n.r#ref.0.is_empty() {
+                    *nwr += 1;
                 }
                 count_refs(&n.children, iwr, nwr);
             }

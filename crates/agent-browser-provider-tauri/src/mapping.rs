@@ -165,7 +165,7 @@ mod tests {
     fn test_map_screenshot() {
         let p = map_command(&AgentBrowserCommand::Screenshot);
         assert_eq!(p.tool_name, "screenshot");
-        assert!(p.arguments.as_object().map_or(false, |o| o.is_empty()));
+        assert!(p.arguments.as_object().is_some_and(|o| o.is_empty()));
     }
 
     #[test]
@@ -181,7 +181,7 @@ mod tests {
     fn test_map_close() {
         let p = map_command(&AgentBrowserCommand::Close);
         assert_eq!(p.tool_name, "close");
-        assert!(p.arguments.as_object().map_or(false, |o| o.is_empty()));
+        assert!(p.arguments.as_object().is_some_and(|o| o.is_empty()));
     }
 
     // ── CommandOutput::from_result ───────────────────────────────────────────

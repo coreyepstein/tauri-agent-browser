@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Test Demo</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 480px;
+      margin: 40px auto;
+      padding: 0 20px;
+      background: #fafafa;
+      color: #1a1a1a;
+    }
+    h1 { font-size: 1.5rem; margin-bottom: 24px; }
+    .field { margin-bottom: 16px; }
+    label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 4px; }
+    input[type="text"], input[type="email"] {
+      width: 100%; padding: 8px 12px; border: 1px solid #ccc;
+      border-radius: 6px; font-size: 1rem; box-sizing: border-box;
+    }
+    .actions { display: flex; gap: 8px; margin-top: 20px; }
+    button {
+      padding: 8px 20px; border: none; border-radius: 6px;
+      font-size: 1rem; cursor: pointer;
+    }
+    #submit-btn  { background: #4f46e5; color: #fff; }
+    #cancel-btn  { background: #e5e7eb; color: #374151; }
+    #result-box  {
+      margin-top: 24px; padding: 12px; border-radius: 6px;
+      background: #f0fdf4; border: 1px solid #86efac;
+      display: none; font-size: 0.875rem;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Agent Test Demo App</h1>
+
+  <div class="field">
+    <label for="name-input">Your name</label>
+    <input type="text" id="name-input" placeholder="Alice" />
+  </div>
+
+  <div class="field">
+    <label for="email-input">Email address</label>
+    <input type="email" id="email-input" placeholder="alice@example.com" />
+  </div>
+
+  <div class="actions">
+    <button id="submit-btn">Submit</button>
+    <button id="cancel-btn">Cancel</button>
+  </div>
+
+  <div id="result-box"></div>
+
+  <script>
+    const submitBtn  = document.getElementById('submit-btn');
+    const cancelBtn  = document.getElementById('cancel-btn');
+    const resultBox  = document.getElementById('result-box');
+    const nameInput  = document.getElementById('name-input');
+    const emailInput = document.getElementById('email-input');
+
+    submitBtn.addEventListener('click', () => {
+      const name  = nameInput.value.trim()  || '(empty)';
+      const email = emailInput.value.trim() || '(empty)';
+      resultBox.textContent = `Submitted: name="${name}", email="${email}"`;
+      resultBox.style.display = 'block';
+      submitBtn.textContent = 'Submitted!';
+    });
+
+    cancelBtn.addEventListener('click', () => {
+      nameInput.value  = '';
+      emailInput.value = '';
+      resultBox.style.display = 'none';
+      submitBtn.textContent = 'Submit';
+    });
+  </script>
+
+</body>
+</html>

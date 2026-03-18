@@ -3,7 +3,11 @@ members = [
     "crates/tauri-plugin-agent-test",
     "crates/agent-browser-provider-tauri",
     "crates/shared",
+    "tests/integration",
 ]
+# test-app is a standalone Tauri binary — excluded from workspace to avoid
+# pulling in tauri-build for the whole workspace.
+exclude = ["tests/integration/test-app"]
 resolver = "2"
 
 [workspace.package]

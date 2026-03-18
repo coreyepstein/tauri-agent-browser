@@ -58,6 +58,6 @@ mod tests {
     #[test]
     fn test_close_not_an_error_result() {
         let result = handle();
-        assert_eq!(result.is_error, false);
+        assert!(!result.is_error);
     }
 }

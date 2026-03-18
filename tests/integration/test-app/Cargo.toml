@@ -1,0 +1,13 @@
+[package]
+name = "agent-test-demo-app"
+version = "0.1.0"
+edition = "2021"
+description = "Minimal Tauri v2 demo app for manual integration testing of tauri-plugin-agent-test"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-agent-test = { path = "../../../crates/tauri-plugin-agent-test" }
