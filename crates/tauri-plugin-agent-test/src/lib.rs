@@ -78,7 +78,7 @@ pub fn init_with_port<R: Runtime>(port: u16) -> TauriPlugin<R> {
             let bridge: Arc<dyn webview::WebviewBridge> =
                 Arc::new(webview::TauriWebviewBridge::new(app.app_handle().clone()));
             let (shutdown_tx, shutdown_rx) = oneshot::channel::<()>();
-            tokio::spawn(server::run(port, shutdown_rx, bridge));
+            tauri::async_runtime::spawn(server::run(port, shutdown_rx, bridge));
             // Store the handle in Tauri managed state — dropped when the app exits
             app.manage(ShutdownHandle(Some(shutdown_tx)));
             Ok(())

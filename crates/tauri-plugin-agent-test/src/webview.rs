@@ -164,12 +164,13 @@ impl<R: tauri::Runtime> WebviewBridge for TauriWebviewBridge<R> {
             let wrapped_js = format!(
                 r#"(async function() {{
                     try {{
-                        const result = (function() {{ {js} }})();
+                        const result = eval({js_json});
                         window.__TAURI__.event.emit("{event_name}", result);
                     }} catch(e) {{
                         window.__TAURI__.event.emit("{event_name}", JSON.stringify({{error: e.message}}));
                     }}
                 }})()"#,
+                js_json = serde_json::to_string(&js).unwrap_or_default(),
             );
 
             webview

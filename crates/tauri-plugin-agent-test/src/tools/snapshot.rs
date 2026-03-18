@@ -189,15 +189,15 @@ pub async fn handle(
         }
     };
 
-    // The JS returns a JSON string; it may be wrapped in double quotes if the
-    // Tauri event payload serialised the string value again.
-    let json_str = unwrap_payload(&raw);
+    // The JS returns a JSON string; the Tauri event payload may have serialised
+    // the string value again (double-encoded). Unwrap one layer if needed.
+    let json_str = unwrap_payload_owned(&raw);
 
     // Deserialize the flat node list.
-    let flat_nodes: Vec<FlatNode> = match serde_json::from_str(json_str) {
+    let flat_nodes: Vec<FlatNode> = match serde_json::from_str(&json_str) {
         Ok(n) => n,
         Err(e) => {
-            return CallToolResult::error(format!("Failed to parse DOM walker output: {e}\nRaw: {json_str}"));
+            return CallToolResult::error(format!("Failed to parse DOM walker output: {e}\nRaw (first 200): {}", &json_str[..json_str.len().min(200)]));
         }
     };
 
@@ -224,21 +224,24 @@ pub async fn handle(
 // Helpers
 // ---------------------------------------------------------------------------
 
-/// Tauri event payloads sometimes arrive as a JSON-encoded string (i.e. the
-/// string value is itself JSON-encoded with surrounding quotes and escape
-/// sequences).  Strip one level of JSON string encoding if present.
+/// Tauri event payloads arrive as a JSON-encoded string (the string value is
+/// itself JSON-encoded with surrounding quotes and escape sequences like `\"`).
+/// Deserialize one layer of JSON string encoding to get the raw content.
+fn unwrap_payload_owned(raw: &str) -> String {
+    let trimmed = raw.trim();
+    // Try to deserialize as a JSON string — this handles the escaped payload.
+    if let Ok(inner) = serde_json::from_str::<String>(trimmed) {
+        return inner;
+    }
+    trimmed.to_string()
+}
+
+/// Legacy ref-returning version for tests.
+#[allow(dead_code)]
 fn unwrap_payload(raw: &str) -> &str {
     let trimmed = raw.trim();
-    // Tauri event payloads sometimes JSON-encode the string value a second time,
-    // producing `"\"[{...}]\""`. Detect by checking if the trimmed payload is a
-    // JSON string (starts/ends with `"`) and strip the outer quotes.
-    // NOTE: This only works for simple ASCII payloads without internal escapes.
-    // The DOM walker returns only printable ASCII so this is safe in practice.
     if trimmed.starts_with('"') && trimmed.ends_with('"') && trimmed.len() >= 2 {
-        // Verify it really is a JSON-encoded string (not just a string value).
         if serde_json::from_str::<String>(trimmed).is_ok() {
-            // Strip outer quotes. For escaped payloads this would be wrong, but
-            // the DOM walker never emits escaped unicode so this is safe.
             return &trimmed[1..trimmed.len() - 1];
         }
     }
