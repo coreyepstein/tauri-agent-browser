@@ -4,9 +4,6 @@
 //!   GET  /sse                → SSE stream; immediately sends `endpoint` event with
 //!                              data `/message?sessionId=<uuid>`
 //!   POST /message?sessionId= → JSON-RPC dispatch; response sent back on SSE stream
-//!
-//! MIGRATION NOTE (US-003): This file replaces server.rs.
-//!   cp src/server.rs.pending src/server.rs
 
 use axum::{
     Router,

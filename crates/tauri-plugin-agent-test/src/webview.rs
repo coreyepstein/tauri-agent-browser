@@ -89,14 +89,13 @@ pub trait WebviewBridge: Send + Sync {
 // Screenshot JS
 // ---------------------------------------------------------------------------
 
-/// JavaScript that captures the visible page area via canvas.toDataURL and
-/// returns a base64-encoded PNG string (without the `data:image/png;base64,`
-/// prefix).
+/// JavaScript that creates a blank canvas and returns a base64-encoded PNG.
 ///
-/// Limitation: `canvas.drawImage` cannot render cross-origin CSS backgrounds
-/// or iframes.  For a full-fidelity screenshot a native API such as
-/// `CGWindowListCreateImage` (macOS) should be used in production; this
-/// canvas approach is sufficient for verifying state in a dev/testing context.
+/// NOTE: This is a placeholder — it returns a white rectangle, not an actual
+/// page capture.  Capturing real webview content requires a native API such as
+/// `CGWindowListCreateImage` (macOS) or `html2canvas`.  A future version should
+/// use the platform screenshot API; this stub ensures the MCP tool contract
+/// works end-to-end while the native implementation is developed.
 const JS_SCREENSHOT: &str = r#"
 (function() {
     var w = Math.max(document.documentElement.scrollWidth, window.innerWidth  || 800);
